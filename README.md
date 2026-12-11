@@ -29,6 +29,47 @@ The build runs on `macos-15`. Free macOS runners occasionally sit in a queue and
    The key is stored in the iOS keychain and only ever sent as the `Authorization` header to the endpoint shown in Settings.
 3. Optional: switch body weight between pounds and kilograms.
 
+## Giving it to a friend
+
+There is no App Store listing, so the friend has to end up with a build signed by *some* Apple ID. Three ways, cheapest first.
+
+### 1. They sign it themselves (free, 7 days at a time)
+
+Send them `Macro.ipa` plus these steps. No developer account, no cost.
+
+1. Install [Sideloadly](https://sideloadly.io) on a Windows PC or Mac.
+2. Plug in the iPhone, drag `Macro.ipa` into Sideloadly, enter their Apple ID.
+3. On the phone: Settings → General → VPN & Device Management → trust the developer certificate.
+
+The install lasts 7 days, then they re-run Sideloadly. A free Apple ID can hold 3 sideloaded apps at a time. Sideloadly will assign a unique bundle ID, so their log stays separate from yours. If they own a Mac with Xcode, they can instead clone this repo and run it straight to their phone with their free account.
+
+### 2. TestFlight (needs the $99/yr Apple Developer Program)
+
+The only route that feels like a real app: no computer, no cables, no weekly refresh.
+
+1. Enrol in the Developer Program, create the App ID `com.coleslaw.macro` in Certificates, Identifiers & Profiles.
+2. Create the app record in App Store Connect, then upload a build signed with an Apple Distribution certificate (Xcode → Product → Archive → Distribute, or `xcodebuild -exportArchive` with an `app-store-connect` export options plist).
+3. App Store Connect → TestFlight → **External testing** → create a group, add the build, submit for Beta App Review (usually a day or two for a first build). Share the public link.
+4. The friend installs TestFlight, opens the link, taps Install.
+
+Builds expire after 90 days and you push a new one. Internal testing (up to 100 people) skips review, but each tester must be added to your App Store Connect team, which gives them account access — fine for a close friend, not for strangers.
+
+### 3. Ad hoc install (also $99/yr, one year per device)
+
+Best if you'd rather hand over a finished file than run TestFlight.
+
+1. Collect the friend's device UDID (they can read it from Finder/iTunes, or you can use a service like [udid.tech](https://udid.tech)).
+2. Register the device in the developer portal, then make an **Ad Hoc** provisioning profile that includes it.
+3. Archive and export with that profile; send them the signed IPA to install with Apple Configurator, Finder, or Sideloadly.
+
+The profile lasts a year. You get 100 devices per product family per membership year, and each new friend needs a new profile (re-export, no code changes).
+
+### What does not work
+
+Signing once with your certificate and sending the IPA around — the provisioning profile is bound to the devices registered in it, so anyone else's phone refuses to install. An Enterprise certificate would technically install anywhere, but it is only licensed for an organisation's own employees and Apple revokes it when abused.
+
+The unsigned IPA in [releases](../../releases/latest) is exactly what routes 1 and 3 start from; it is not signed at all, which is why it can be re-signed by whoever installs it.
+
 ## Logging food
 
 - **Barcode** — camera scan (EAN-8/13, UPC-E, Code 128) or type the digits. Product name and per-serving macros come from Open Food Facts; you can correct them before saving.
