@@ -16,6 +16,8 @@ Every push to `main` builds an **unsigned** IPA on a free GitHub macOS runner.
 
 Free Apple IDs produce a 7-day provisioning profile, so the app needs re-signing weekly. A paid developer account gets a year.
 
+The build runs on `macos-15`. Free macOS runners occasionally sit in a queue and, if capacity is exhausted, GitHub cancels the job before it starts — press **Re-run jobs** on the Actions tab if that happens. The release keeps the last successful IPA.
+
 ## First run
 
 1. **Settings → Daily goals** — set calories, protein, fat, carbs. The ring on Today uses them immediately.
