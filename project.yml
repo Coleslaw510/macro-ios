@@ -1,0 +1,57 @@
+name: Macro
+options:
+  bundleIdPrefix: com.coleslaw
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+targets:
+  Macro:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Macro
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.coleslaw.macro
+        PRODUCT_NAME: Macro
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+        SUPPORTS_MACCATALYST: NO
+        SWIFT_EMIT_LOC_STRINGS: YES
+    info:
+      path: Macro/Info.plist
+      properties:
+        CFBundleDisplayName: Macro
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSCameraUsageDescription: Macro uses the camera to scan food barcodes and photograph meals so AI can estimate the nutrition.
+        NSPhotoLibraryUsageDescription: Pick a photo of your meal so AI can estimate its nutrition.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+
+schemes:
+  Macro:
+    build:
+      targets:
+        Macro: all
+    run:
+      config: Debug
+    archive:
+      config: Release
