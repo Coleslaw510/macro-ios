@@ -21,7 +21,12 @@ The build runs on `macos-15`. Free macOS runners occasionally sit in a queue and
 ## First run
 
 1. **Settings → Daily goals** — set calories, protein, fat, carbs. The ring on Today uses them immediately.
-2. **Settings → AI food estimation** — paste an OpenAI API key (`sk-…`). Tap **Test key** to confirm it works. The key is stored in the iOS keychain and never leaves the device except as the `Authorization` header to `api.openai.com`.
+2. **Settings → AI food estimation** — choose your provider, paste the key, tap **Test key**.
+   - **OpenRouter** — base URL `https://openrouter.ai/api/v1`, keys start with `sk-or-v1-`, models look like `openai/gpt-4o-mini` or `google/gemini-2.0-flash-001`. Pasting an `sk-or-` key switches the provider automatically.
+   - **OpenAI** — base URL `https://api.openai.com/v1`, keys start with `sk-`.
+   - **Custom** — any OpenAI-compatible endpoint; enter the base URL ending in `/v1`.
+
+   The key is stored in the iOS keychain and only ever sent as the `Authorization` header to the endpoint shown in Settings.
 3. Optional: switch body weight between pounds and kilograms.
 
 ## Logging food

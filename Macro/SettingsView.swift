@@ -20,6 +20,21 @@ struct SettingsView: View {
         )
     }
 
+    private var provider: AIProvider {
+        store.data.provider
+    }
+
+    private var providerBinding: Binding<AIProvider> {
+        Binding(
+            get: { store.data.provider },
+            set: { newValue in
+                store.data.provider = newValue
+                store.data.baseURL = newValue.defaultBaseURL
+                store.data.model = newValue.defaultModel
+            }
+        )
+    }
+
     var body: some View {
         ZStack {
             Palette.paper.ignoresSafeArea()
@@ -128,12 +143,19 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             SectionLabel(text: "AI food estimation")
 
-            Text("Paste an OpenAI API key. It is stored in this iPhone's keychain and only used for your own requests.")
+            Picker("Provider", selection: providerBinding) {
+                ForEach(AIProvider.allCases) { item in
+                    Text(item.title).tag(item)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            Text("Paste a key from \(provider.title). It is stored in this iPhone's keychain and only sent to the endpoint below.")
                 .font(.caption)
                 .foregroundStyle(Palette.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
 
-            SecureField("sk-…", text: $apiKey)
+            SecureField(provider.keyHint, text: $apiKey)
                 .font(.system(size: 15, design: .monospaced))
                 .foregroundStyle(Palette.ink)
                 .textInputAutocapitalization(.never)
@@ -141,6 +163,14 @@ struct SettingsView: View {
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.paper))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+                .onChange(of: apiKey) { _, newValue in
+                    // Pasting an OpenRouter key should switch the provider for you.
+                    if newValue.hasPrefix("sk-or-") && store.data.provider != .openrouter {
+                        store.data.provider = .openrouter
+                        store.data.baseURL = AIProvider.openrouter.defaultBaseURL
+                        store.data.model = AIProvider.openrouter.defaultModel
+                    }
+                }
 
             HStack(spacing: 10) {
                 Button {
@@ -189,7 +219,7 @@ struct SettingsView: View {
                     .font(.subheadline)
                     .foregroundStyle(Palette.inkSoft)
                 Spacer()
-                TextField("gpt-4o-mini", text: Binding(
+                TextField(provider.defaultModel, text: Binding(
                     get: { store.data.model },
                     set: { store.data.model = $0 }
                 ))
@@ -198,6 +228,30 @@ struct SettingsView: View {
                 .foregroundStyle(Palette.ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+            }
+
+            if provider == .custom {
+                Divider().overlay(Palette.hairline)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Base URL")
+                        .font(.caption)
+                        .foregroundStyle(Palette.inkSoft)
+                    TextField("https://host/v1", text: Binding(
+                        get: { store.data.baseURL },
+                        set: { store.data.baseURL = $0 }
+                    ))
+                    .font(.system(size: 13, design: .monospaced))
+                    .foregroundStyle(Palette.ink)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                }
+            } else {
+                Text("Endpoint: \(store.data.baseURL)/chat/completions")
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(Palette.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .card()
@@ -312,7 +366,9 @@ struct SettingsView: View {
                     text: "one medium banana",
                     image: nil,
                     apiKey: key,
-                    model: store.data.model
+                    model: store.data.model,
+                    baseURL: store.data.baseURL,
+                    provider: store.data.provider
                 )
                 await MainActor.run {
                     let summary = items.first.map { "\($0.name), \(Int($0.calories.rounded())) kcal" } ?? "no items"

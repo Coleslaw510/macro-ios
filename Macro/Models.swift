@@ -125,6 +125,46 @@ struct Goals: Codable, Equatable {
     var carbs: Double = 230
 }
 
+// MARK: - AI provider
+
+enum AIProvider: String, Codable, CaseIterable, Identifiable {
+    case openai, openrouter, custom
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .openai: return "OpenAI"
+        case .openrouter: return "OpenRouter"
+        case .custom: return "Custom"
+        }
+    }
+
+    var defaultBaseURL: String {
+        switch self {
+        case .openai: return "https://api.openai.com/v1"
+        case .openrouter: return "https://openrouter.ai/api/v1"
+        case .custom: return "https://api.openai.com/v1"
+        }
+    }
+
+    var defaultModel: String {
+        switch self {
+        case .openai: return "gpt-4o-mini"
+        case .openrouter: return "openai/gpt-4o-mini"
+        case .custom: return "gpt-4o-mini"
+        }
+    }
+
+    var keyHint: String {
+        switch self {
+        case .openai: return "sk-…"
+        case .openrouter: return "sk-or-v1-…"
+        case .custom: return "your key"
+        }
+    }
+}
+
 // MARK: - Persisted state
 
 struct AppData: Codable {
@@ -133,7 +173,45 @@ struct AppData: Codable {
     var weights: [WeightEntry] = []
     var usesPounds: Bool = true
     var model: String = "gpt-4o-mini"
+    var provider: AIProvider = .openai
+    var baseURL: String = "https://api.openai.com/v1"
     var hasSeenIntro: Bool = false
+
+    init() {}
+
+    init(goals: Goals = Goals(),
+         entries: [FoodEntry] = [],
+         weights: [WeightEntry] = [],
+         usesPounds: Bool = true,
+         model: String = "gpt-4o-mini",
+         provider: AIProvider = .openai,
+         baseURL: String = "https://api.openai.com/v1",
+         hasSeenIntro: Bool = false) {
+        self.goals = goals
+        self.entries = entries
+        self.weights = weights
+        self.usesPounds = usesPounds
+        self.model = model
+        self.provider = provider
+        self.baseURL = baseURL
+        self.hasSeenIntro = hasSeenIntro
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case goals, entries, weights, usesPounds, model, provider, baseURL, hasSeenIntro
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        goals = try container.decodeIfPresent(Goals.self, forKey: .goals) ?? Goals()
+        entries = try container.decodeIfPresent([FoodEntry].self, forKey: .entries) ?? []
+        weights = try container.decodeIfPresent([WeightEntry].self, forKey: .weights) ?? []
+        usesPounds = try container.decodeIfPresent(Bool.self, forKey: .usesPounds) ?? true
+        model = try container.decodeIfPresent(String.self, forKey: .model) ?? "gpt-4o-mini"
+        provider = try container.decodeIfPresent(AIProvider.self, forKey: .provider) ?? .openai
+        baseURL = try container.decodeIfPresent(String.self, forKey: .baseURL) ?? provider.defaultBaseURL
+        hasSeenIntro = try container.decodeIfPresent(Bool.self, forKey: .hasSeenIntro) ?? false
+    }
 }
 
 // MARK: - Chart helpers

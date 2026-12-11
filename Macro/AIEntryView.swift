@@ -273,7 +273,9 @@ struct AIEntryView: View {
                     text: text,
                     image: image,
                     apiKey: key,
-                    model: store.data.model
+                    model: store.data.model,
+                    baseURL: store.data.baseURL,
+                    provider: store.data.provider
                 )
                 await MainActor.run {
                     results = items

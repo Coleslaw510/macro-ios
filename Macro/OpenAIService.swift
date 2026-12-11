@@ -13,6 +13,7 @@ struct AIFoodItem: Identifiable, Equatable {
 
 enum AIError: LocalizedError {
     case missingKey
+    case badEndpoint(String)
     case decode
     case server(String)
     case network(String)
@@ -20,9 +21,11 @@ enum AIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingKey:
-            return "Add your OpenAI API key in Settings first."
+            return "Add an API key in Settings first."
+        case .badEndpoint(let url):
+            return "The base URL doesn't look right: \(url). It should end with /v1, for example https://openrouter.ai/api/v1."
         case .decode:
-            return "The AI reply wasn't in the expected format. Try describing the food a little differently."
+            return "The reply wasn't in the expected format. Try describing the food a little differently."
         case .server(let message):
             return message
         case .network(let message):
@@ -35,7 +38,9 @@ enum OpenAIService {
     static func analyze(text: String,
                         image: UIImage?,
                         apiKey: String,
-                        model: String) async throws -> [AIFoodItem] {
+                        model: String,
+                        baseURL: String,
+                        provider: AIProvider) async throws -> [AIFoodItem] {
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw AIError.missingKey }
 
@@ -73,20 +78,22 @@ enum OpenAIService {
         let systemMessage: [String: Any] = ["role": "system", "content": systemPrompt]
         let userMessage: [String: Any] = ["role": "user", "content": userContent]
         let body: [String: Any] = [
-            "model": model.isEmpty ? "gpt-4o-mini" : model,
-            "messages": [systemMessage, userMessage],
-            "response_format": ["type": "json_object"]
+            "model": model.isEmpty ? provider.defaultModel : model,
+            "messages": [systemMessage, userMessage]
         ]
 
-        guard let url = URL(string: "https://api.openai.com/v1/chat/completions") else {
-            throw AIError.network("Bad URL")
-        }
-
+        let url = try endpoint(baseURL)
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 90
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+
+        if provider == .openrouter {
+            request.setValue("https://github.com/Coleslaw510/macro-ios", forHTTPHeaderField: "HTTP-Referer")
+            request.setValue("Macro", forHTTPHeaderField: "X-Title")
+        }
+
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
         let data: Data
@@ -100,26 +107,71 @@ enum OpenAIService {
         guard let http = response as? HTTPURLResponse else { throw AIError.decode }
 
         if http.statusCode != 200 {
-            if http.statusCode == 401 {
-                throw AIError.server("That API key was rejected. Check it in Settings.")
-            }
-            if let message = serverMessage(from: data) {
-                throw AIError.server(message)
-            }
-            throw AIError.server("OpenAI returned HTTP \(http.statusCode).")
+            throw AIError.server(message(for: http.statusCode,
+                                         data: data,
+                                         host: url.host ?? "the API",
+                                         provider: provider))
         }
 
         return try parse(data)
     }
 
-    // MARK: - Parsing
+    // MARK: - Request helpers
+
+    private static func endpoint(_ raw: String) throws -> URL {
+        var base = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !base.isEmpty else { throw AIError.badEndpoint(raw) }
+        while base.hasSuffix("/") { base.removeLast() }
+        guard let url = URL(string: base + "/chat/completions") else {
+            throw AIError.badEndpoint(raw)
+        }
+        return url
+    }
+
+    private static func message(for status: Int,
+                                data: Data,
+                                host: String,
+                                provider: AIProvider) -> String {
+        let serverText = serverMessage(from: data)
+
+        switch status {
+        case 401, 403:
+            if provider == .openrouter {
+                return "\(host) rejected the key. Make sure it's an OpenRouter key starting with sk-or-v1- and that it's active in your OpenRouter dashboard."
+            }
+            if provider == .openai {
+                return "OpenAI rejected the key. Check that it starts with sk- and that the project has credit."
+            }
+            return "\(host) rejected the key (HTTP \(status)).\(serverText.map { " \($0)" } ?? "")"
+        case 402:
+            return "\(host) says there aren't enough credits on this key.\(serverText.map { " \($0)" } ?? "")"
+        case 404:
+            return "Model or endpoint not found. Check the model name in Settings.\(serverText.map { " \($0)" } ?? "")"
+        case 429:
+            return "Rate limited or out of quota.\(serverText.map { " \($0)" } ?? "")"
+        default:
+            if let serverText {
+                return "\(host) returned HTTP \(status): \(serverText)"
+            }
+            return "\(host) returned HTTP \(status)."
+        }
+    }
 
     private static func serverMessage(from data: Data) -> String? {
-        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let error = root["error"] as? [String: Any],
-              let message = error["message"] as? String else { return nil }
-        return message
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        if let error = root["error"] as? [String: Any], let message = error["message"] as? String {
+            return message
+        }
+        if let message = root["error"] as? String {
+            return message
+        }
+        if let message = root["message"] as? String {
+            return message
+        }
+        return nil
     }
+
+    // MARK: - Parsing
 
     private static func parse(_ data: Data) throws -> [AIFoodItem] {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -135,8 +187,7 @@ enum OpenAIService {
             content = parts.compactMap { $0["text"] as? String }.joined()
         }
 
-        guard let jsonData = content.data(using: .utf8),
-              let payload = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
+        guard let payload = extractJSON(content),
               let rawItems = payload["items"] as? [[String: Any]] else {
             throw AIError.decode
         }
@@ -156,6 +207,22 @@ enum OpenAIService {
 
         guard !items.isEmpty else { throw AIError.decode }
         return items
+    }
+
+    /// Models occasionally wrap JSON in code fences or add a sentence around it.
+    private static func extractJSON(_ text: String) -> [String: Any]? {
+        let cleaned = text
+            .replacingOccurrences(of: "```json", with: "")
+            .replacingOccurrences(of: "```", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard let start = cleaned.firstIndex(of: "{"),
+              let end = cleaned.lastIndex(of: "}"),
+              start <= end else { return nil }
+
+        let slice = String(cleaned[start...end])
+        guard let data = slice.data(using: .utf8) else { return nil }
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
     private static func number(_ raw: Any?) -> Double {
