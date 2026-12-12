@@ -3,12 +3,17 @@ import SwiftUI
 @main
 struct MacroApp: App {
     @StateObject private var store = AppStore()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(store)
                 .tint(Palette.green)
+                .task { WatchSync.shared.start(store: store) }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { WatchSync.shared.push() }
+                }
         }
     }
 }

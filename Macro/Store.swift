@@ -36,6 +36,7 @@ final class AppStore: ObservableObject {
         encoder.dateEncodingStrategy = .iso8601
         guard let raw = try? encoder.encode(data) else { return }
         try? raw.write(to: Self.fileURL, options: .atomic)
+        WatchSync.shared.push()
     }
 
     func encodedData() -> Data? {
