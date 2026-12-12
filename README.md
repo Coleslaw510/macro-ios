@@ -88,6 +88,25 @@ Tap any logged row to edit servings or macros; long-press for delete.
 
 Settings → **Export backup** writes a JSON file you can save to Files or iCloud Drive. **Restore from backup** reads it back. The file contains your entries, weigh-ins and goals.
 
+## Apple Watch
+
+The repo includes a watchOS companion app. On the wrist you get today's remaining calories in a ring, protein / fat / carbs against your goals, your streak, and a **Log again** list of recent foods — tap one and it is added to today's log on the phone, with a haptic confirmation. The watch holds no data of its own; it mirrors the phone over WatchConnectivity and sends quick-log requests back.
+
+### It has to be installed from Xcode
+
+Sideloading tools cannot deliver a watch app. Sideloadly detects the embedded `Watch/` bundle, logs `Watch apps will be stripped from the IPA`, and installs only the iPhone shell — the watch app never appears. AltStore behaves the same way. Xcode is the only free path.
+
+1. On a Mac: `brew install xcodegen && xcodegen generate && open Macro.xcodeproj`
+2. Select the **Macro** target → Signing & Capabilities → set **Team** to your personal team. Repeat for the **MacroWatch** target.
+3. On the iPhone, turn on Settings → Privacy & Security → **Developer Mode** and reboot.
+4. On the Apple Watch, open Settings → Privacy & Security → **Developer Mode**. If the toggle is missing, connect the watch to the Mac with Xcode open once, then look again.
+5. Plug in the iPhone, pick it as the run destination, and press Run. The watch app installs alongside it; if it doesn't appear, choose the **MacroWatch** scheme with the watch as destination and run that.
+6. Free Apple ID: re-run from Xcode every 7 days. Paid account: a year.
+
+**Your existing log:** a Sideloadly install usually has a modified bundle ID, so the Xcode build (`com.coleslaw.macro`) is a separate app with an empty log. Export a backup in the old app first, then Restore from backup in the Xcode build. Your goals and key need re-entering once.
+
+WatchConnectivity needs both apps installed from the same team with matching bundle IDs, so the watch only syncs with the Xcode-installed phone app.
+
 ## Build it yourself
 
 Requirements: macOS with Xcode 16, plus [XcodeGen](https://github.com/yonaskolb/XcodeGen).
