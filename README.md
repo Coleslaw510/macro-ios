@@ -96,7 +96,7 @@ The repo includes a watchOS companion app. On the wrist you get today's remainin
 
 Sideloading tools cannot deliver a watch app. Sideloadly detects the embedded `Watch/` bundle, logs `Watch apps will be stripped from the IPA`, and installs only the iPhone shell — the watch app never appears. AltStore behaves the same way. Xcode is the only free path.
 
-1. On a Mac: `brew install xcodegen && xcodegen generate && open Macro.xcodeproj`
+1. On a Mac: `git clone https://github.com/Coleslaw510/macro-ios.git && cd macro-ios && ./scripts/setup-mac.sh`
 2. Select the **Macro** target → Signing & Capabilities → set **Team** to your personal team. Repeat for the **MacroWatch** target.
 3. On the iPhone, turn on Settings → Privacy & Security → **Developer Mode** and reboot.
 4. On the Apple Watch, open Settings → Privacy & Security → **Developer Mode**. If the toggle is missing, connect the watch to the Mac with Xcode open once, then look again.
