@@ -107,6 +107,16 @@ Sideloading tools cannot deliver a watch app. Sideloadly detects the embedded `W
 
 WatchConnectivity needs both apps installed from the same team with matching bundle IDs, so the watch only syncs with the Xcode-installed phone app.
 
+### If your Mac is older than the required macOS
+
+The watch install needs Xcode 26, which needs macOS Sequoia 15.6 or newer. A 2017 MacBook Air officially stops at Monterey, so out of the box the newest Xcode it can run is 14.2 — too old to talk to a current iPhone or Watch, regardless of this project.
+
+Three ways around it:
+
+1. **OpenCore Legacy Patcher** — installs Sequoia (and Xcode 26) on unsupported Macs. `MacBookAir7,2` is supported by OCLP 2.x. It works, but it is an unsupported OS: back up first, expect a slow build on 8 GB of RAM, and keep ~50 GB free for Xcode.
+2. **Borrow any supported Mac once, then pay the $99** — one archive upload to TestFlight gives you and your friend 90 days of one-tap installs with no Mac involved. This is the least fragile option if a modern Mac is reachable even briefly.
+3. **Skip the watch** — the phone app keeps working exactly as it does now through Sideloadly on any Windows PC or Mac.
+
 ## Build it yourself
 
 Requirements: macOS with Xcode 16, plus [XcodeGen](https://github.com/yonaskolb/XcodeGen).
